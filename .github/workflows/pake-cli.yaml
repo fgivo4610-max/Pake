@@ -1,0 +1,47 @@
+
+name: Build FivePlay for Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build FivePlay
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-env
+        with:
+          mode: build
+
+      - name: Build Pake CLI
+        run: pnpm run cli:build
+
+      - name: Build FivePlay
+        shell: pwsh
+        run: |
+          $pakeArgs = @(
+            "https://v2.fiveplay.lol/launcher.html",
+            "--name", "FivePlay",
+            "--width", "1200",
+            "--height", "780",
+            "--app-version", "1.0.0"
+          )
+
+          node dist/cli.js @pakeArgs
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: FivePlay-Windows
+          path: FivePlay.msi
+          retention-days: 3
